@@ -1,0 +1,9 @@
+# Connection details. ${VAR:-default} reads an environment variable, so no password has to live in this file.
+dev:
+  type: postgres
+  host: ${MINI_DBT_HOST:-localhost}
+  port: ${MINI_DBT_PORT:-5432}
+  user: ${MINI_DBT_USER:-postgres}
+  password: ${MINI_DBT_PASSWORD:-password}
+  database: ${MINI_DBT_DATABASE:-warehouse}
+  schema: dev_analytics
