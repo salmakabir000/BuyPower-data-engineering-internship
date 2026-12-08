@@ -1,0 +1,12 @@
+name: sample_warehouse
+profile: dev
+model-path: models
+models:
+  +schema: analytics
+sources:
+  - name: warehouse
+    schema: public
+    tables:
+      - fact_events
+      - dim_actor
+      - dim_repo
