@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Search: {{ q }} - Metadata catalog{% endblock %}
+{% block content %}
+<h1>Search</h1>
+{% if not q.strip() %}
+<p class="muted">Type part of a table or column name in the box above. Partial words and small typos are fine.</p>
+{% else %}
+<p class="muted">{{ results|length }} match{{ '' if results|length == 1 else 'es' }} for <strong>{{ q }}</strong></p>
+{% if results %}
+<div class="card" style="padding:6px 22px">
+<table>
+  <tr><th>Found</th><th>Name</th><th>In table</th><th style="text-align:right">Match</th></tr>
+  {% for r in results %}
+  <tr>
+    <td><span class="badge {{ 'table' if r.kind == 'table' else 'direct' }}">{{ r.kind }}</span></td>
+    <td><a href="{{ table_url(r.schema, r.table) }}{% if r.column %}#col-{{ r.column }}{% endif %}"><code>{{ r.column or r.table }}</code></a></td>
+    <td><code>{{ r.schema }}.{{ r.table }}</code></td>
+    <td style="text-align:right" class="muted">{{ r.score|round|int }}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<p class="notice">Nothing matches. Try a shorter word, for example <code>cust</code> for customer.</p>
+{% endif %}
+{% endif %}
+{% endblock %}
