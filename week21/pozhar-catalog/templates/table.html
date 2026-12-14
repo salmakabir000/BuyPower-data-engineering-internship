@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ schema }}.{{ name }} - Metadata catalog{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">All tables</a> / {{ schema }}</p>
+<h1>{{ schema }}.<strong>{{ name }}</strong></h1>
+
+{% if table %}
+<div class="facts">
+  <span class="badge {{ table.type }}">{{ table.type }}</span>
+  <span>{{ table.row_count|intcomma }} rows{% if table.row_count_method == 'estimate' %} (estimate){% endif %}</span>
+  <span>{{ table.columns|length }} columns</span>
+  <span>scanned {{ table.scanned_at.strftime('%Y-%m-%d %H:%M') }}</span>
+</div>
+{% if table.description %}<p class="desc">{{ table.description }}</p>{% endif %}
+{% if table.comment %}<p class="comment"><em>Postgres comment:</em> {{ table.comment }}</p>{% endif %}
+{% else %}
+<p class="notice">This table is mentioned in lineage, but it isn't in the catalog: it hasn't been scanned, or it doesn't exist yet.</p>
+{% endif %}
+
+<section class="card" id="lineage">
+  <h2>Lineage</h2>
+  <p class="sentence"><strong>This table depends on:</strong>
+    {% if upstream %}{% for u in upstream %}<a href="{{ table_url(u[0], u[1]) }}"><code>{{ u[0] }}.{{ u[1] }}</code></a>{{ ', ' if not loop.last else '.' }}{% endfor %}
+    {% else %}<span class="muted">no other table. It reads from nothing the catalog knows about.</span>{% endif %}</p>
+  <p class="sentence"><strong>These tables depend on this:</strong>
+    {% if downstream %}{% for d in downstream %}<a href="{{ table_url(d[0], d[1]) }}"><code>{{ d[0] }}.{{ d[1] }}</code></a>{{ ', ' if not loop.last else '.' }}{% endfor %}
+    {% else %}<span class="muted">nothing. No model reads from it.</span>{% endif %}</p>
+  {% if svg %}
+  <div class="legend" style="margin-top:14px">
+    <span><i style="background:#d9f0dd;border-color:#2e7d32"></i>table</span>
+    <span><i style="background:#dce9fb;border-color:#1565c0"></i>view</span>
+    <span><i style="background:#f1f1f1;border-color:#9a9a9a"></i>not in the catalog</span>
+    <span class="muted">Thick outline = this table. Data flows left to right; click a box to open it.</span>
+  </div>
+  <div class="graph">{{ svg|safe }}</div>
+  {% endif %}
+</section>
+
+{% if table %}
+<section class="card">
+  <h2>Columns</h2>
+  <table>
+    <tr><th>Column</th><th>Type</th><th>Null?</th><th>Meaning</th><th>How it is computed</th><th>Comes from</th><th>Used by</th></tr>
+    {% for c in table.columns %}
+    <tr id="col-{{ c.name }}">
+      <td><code>{{ c.name }}</code></td>
+      <td><code>{{ c.type }}</code></td>
+      <td>{{ 'yes' if c.nullable else 'no' }}</td>
+      <td>{{ c.description or c.comment or '' }}{% if not (c.description or c.comment) %}<span class="muted">-</span>{% endif %}</td>
+      <td class="expr">{% if c.transformation %}<span class="badge {{ c.transformation }}">{{ c.transformation }}</span> <code>{{ c.definition }}</code>{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td>{% for s in comes_from.get(c.name, []) %}<a href="{{ table_url(s.schema, s.table) }}#col-{{ s.column }}" title="{{ s.schema }}.{{ s.table }}"><code>{{ s.table }}.{{ s.column }}</code></a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">-</span>{% endfor %}</td>
+      <td>{% for s in used_by.get(c.name, []) %}<a href="{{ table_url(s.schema, s.table) }}#col-{{ s.column }}" title="{{ s.schema }}.{{ s.table }}"><code>{{ s.table }}.{{ s.column }}</code></a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">-</span>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}

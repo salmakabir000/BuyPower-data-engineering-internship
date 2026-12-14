@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+jinja2
+psycopg2-binary
+sqlglot>=25
+httpx        # only needed to run the tests

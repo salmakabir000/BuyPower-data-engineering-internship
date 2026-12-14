@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Metadata catalog{% endblock %}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2430;background:#f6f7f9}
+header{background:#1f2430;color:#fff;padding:12px 28px;display:flex;align-items:center;flex-wrap:wrap}
+header>*{margin-right:24px}
+header .brand{color:#fff;font-weight:700;font-size:18px;text-decoration:none}
+header form{flex:1;display:flex;min-width:240px;max-width:520px}
+header input{flex:1;padding:7px 11px;border:0;border-radius:6px;font-size:14px;margin-right:8px}
+header button{padding:7px 14px;border:0;border-radius:6px;background:#4c6fff;color:#fff;font-size:14px;cursor:pointer}
+header nav a{color:#aeb6c8;text-decoration:none;font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:24px 28px 80px}
+h1{margin:4px 0 6px;font-size:26px}h1 strong{color:#1f3fcc}h2{margin:0 0 10px;font-size:18px}
+a{color:#1f3fcc;text-decoration:none}a:hover{text-decoration:underline}
+.crumbs{color:#7a8294;font-size:13px;margin:0}
+.card{background:#fff;border:1px solid #e2e5ea;border-radius:10px;padding:18px 22px;margin:18px 0}
+.badge{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid}
+.badge.table{background:#d9f0dd;border-color:#2e7d32;color:#2e7d32}
+.badge.view{background:#dce9fb;border-color:#1565c0;color:#1565c0}
+.badge.direct{background:#eef1f6;border-color:#9aa4b8;color:#4b556b}
+.badge.derived{background:#fdf0d8;border-color:#e0a030;color:#8a5a00}
+.badge.computed{background:#f3e5f5;border-color:#a35fb5;color:#6a2c80}
+.facts{color:#566074;font-size:14px;margin:6px 0 10px}
+.facts>*{display:inline-block;margin-right:20px}
+.desc{font-size:16px;margin:10px 0}.comment{color:#566074;margin:6px 0}
+.notice{background:#fff7e0;border:1px solid #f0d78a;border-radius:8px;padding:10px 14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #eceef3;vertical-align:top}
+th{color:#7a8294;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+td.expr code{color:#444;word-break:break-word}
+.muted{color:#8a93a6}.sentence{font-size:16px;margin:8px 0}
+.graph{overflow:auto;border:1px solid #e2e5ea;border-radius:8px;background:#fcfcfd;margin-top:12px}
+.graph svg text{font:12px ui-monospace,Menlo,Consolas,monospace;fill:#1f2430;pointer-events:none}
+.graph g.node:hover rect{stroke-width:3}
+.graph svg text.sub{font-size:10px;fill:#6b7385}
+.legend span{display:inline-block;margin-right:14px;font-size:13px;color:#566074}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
+.schema-title{margin:26px 0 8px;font-size:15px;color:#566074;text-transform:uppercase;letter-spacing:.05em}
+tr:target{background:#fff9d6}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Metadata catalog</a>
+  <form action="/ui/search" method="get"><input name="q" value="{{ q|default('') }}" placeholder="Search tables and columns..." aria-label="Search"><button>Search</button></form>
+  <nav><a href="/docs">API docs</a></nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

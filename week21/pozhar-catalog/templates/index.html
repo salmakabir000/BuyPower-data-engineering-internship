@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>All tables and views</h1>
+<p class="muted">{{ total }} tables and views in {{ groups|length }} schema{{ '' if groups|length == 1 else 's' }}. Click one to see its columns and where its data comes from.</p>
+{% if not groups %}
+<p class="notice">The catalog is empty. Fill it with <code>python3 catalog.py refresh --dbt-target &lt;dir&gt;</code>.</p>
+{% endif %}
+{% for schema, tables in groups.items() %}
+<h3 class="schema-title">{{ schema }}</h3>
+<div class="card" style="padding:6px 22px">
+<table>
+  <tr><th>Name</th><th>Type</th><th style="text-align:right">Rows</th><th style="text-align:right">Columns</th><th>About</th></tr>
+  {% for t in tables %}
+  <tr>
+    <td><a href="{{ table_url(t.schema, t.name) }}"><code>{{ t.name }}</code></a></td>
+    <td><span class="badge {{ t.type }}">{{ t.type }}</span></td>
+    <td style="text-align:right">{{ t.row_count|intcomma }}{% if t.row_count_method == 'estimate' %}<span class="muted"> ~</span>{% endif %}</td>
+    <td style="text-align:right">{{ t.column_count }}</td>
+    <td class="muted">{{ t.description or t.comment or '' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endfor %}
+{% endblock %}

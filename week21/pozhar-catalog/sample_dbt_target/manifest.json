@@ -1,0 +1,269 @@
+{
+  "project": "github_warehouse",
+  "generated_at": "2026-12-08T03:40:58+00:00",
+  "run_order": [
+    "stg_actors",
+    "stg_dates",
+    "stg_event_types",
+    "stg_events",
+    "actor_event_summary",
+    "daily_event_counts",
+    "event_type_mix",
+    "events_incremental",
+    "monthly_activity",
+    "stg_repos",
+    "repo_activity",
+    "top_actors",
+    "top_repos"
+  ],
+  "nodes": {
+    "actor_event_summary": {
+      "path": "models/marts/actor_event_summary.sql",
+      "materialized": "table",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.actor_event_summary",
+      "description": "One row per actor: how active they are, how widely, and when. A table, because two other models read from it.",
+      "depends_on_models": [
+        "stg_events",
+        "stg_actors"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "actor_sk": "Warehouse key for the actor",
+        "login": "GitHub username",
+        "display_name": "Name to show",
+        "total_events": "Number of events the actor produced",
+        "repos_touched": "Number of different repositories they were active in",
+        "event_types_used": "Number of different kinds of event they produced",
+        "active_days": "Number of different days they were active",
+        "first_event_at": "Their earliest event",
+        "last_event_at": "Their most recent event"
+      }
+    },
+    "daily_event_counts": {
+      "path": "models/marts/daily_event_counts.sql",
+      "materialized": "table",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.daily_event_counts",
+      "description": "Events per day and event type, ready for charts. Events without an event type are counted as 'unknown'.",
+      "depends_on_models": [
+        "stg_events",
+        "stg_dates",
+        "stg_event_types"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "event_date": "The calendar day",
+        "day_name": "Monday, Tuesday, ...",
+        "is_weekend": "True for Saturday and Sunday",
+        "event_type_name": "Kind of event",
+        "events": "How many happened that day"
+      }
+    },
+    "event_type_mix": {
+      "path": "models/marts/event_type_mix.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.event_type_mix",
+      "description": "What share of all events each event type makes up. A view over the daily counts, so it is always current with them.",
+      "depends_on_models": [
+        "daily_event_counts"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "event_type_name": "Kind of event",
+        "events": "Total number of events of this kind",
+        "share_pct": "Percentage of all events"
+      }
+    },
+    "events_incremental": {
+      "path": "models/marts/events_incremental.sql",
+      "materialized": "incremental",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.events_incremental",
+      "description": "A growing copy of the events. Each run adds only events newer than the ones already stored. It compares event_sk, which only ever increases, because many events share the same timestamp and would be missed by a time comparison.",
+      "depends_on_models": [
+        "stg_events"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "event_id": "GitHub's own id (a row with an id already stored is replaced, never duplicated)",
+        "event_sk": "Warehouse key of the event",
+        "actor_sk": "Who did it",
+        "repo_sk": "Which repository",
+        "event_type_sk": "What kind of event",
+        "created_at": "Exact time of the event"
+      }
+    },
+    "monthly_activity": {
+      "path": "models/marts/monthly_activity.sql",
+      "materialized": "table",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.monthly_activity",
+      "description": "Events per month, built from the daily counts rather than the raw events, so it is a third step after the raw data.",
+      "depends_on_models": [
+        "daily_event_counts"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "month_start": "First day of the month",
+        "events": "Total events in the month",
+        "active_days": "Number of days in the month that had any events",
+        "avg_events_per_active_day": "Average events on the days that had activity"
+      }
+    },
+    "repo_activity": {
+      "path": "models/marts/repo_activity.sql",
+      "materialized": "table",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.repo_activity",
+      "description": "One row per repository: how busy it is and how many different people work in it.",
+      "depends_on_models": [
+        "stg_events",
+        "stg_repos"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "repo_sk": "Warehouse key for the repository",
+        "repo_name": "Full repository name",
+        "owner": "Owning organisation or user",
+        "total_events": "Number of events in the repository",
+        "distinct_actors": "Number of different people active in it",
+        "active_days": "Number of different days with activity",
+        "first_event_at": "Earliest event",
+        "last_event_at": "Most recent event"
+      }
+    },
+    "stg_actors": {
+      "path": "models/staging/stg_actors.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_staging",
+      "relation": "dev_analytics_staging.stg_actors",
+      "description": "Actors (GitHub users). The display name falls back to the login when GitHub has none.",
+      "depends_on_models": [],
+      "depends_on_sources": [
+        "public.dim_actor"
+      ],
+      "columns": {
+        "actor_sk": "Warehouse key for the actor",
+        "actor_id": "GitHub's own id for the user",
+        "login": "GitHub username",
+        "display_name": "The name to show: their real name if known, otherwise their login",
+        "profile_url": "Link to their GitHub profile"
+      }
+    },
+    "stg_dates": {
+      "path": "models/staging/stg_dates.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_staging",
+      "relation": "dev_analytics_staging.stg_dates",
+      "description": "The calendar, with the date column renamed so it is not confused with the SQL type called date.",
+      "depends_on_models": [],
+      "depends_on_sources": [
+        "public.dim_date"
+      ],
+      "columns": {
+        "date_sk": "The day as a yyyymmdd number",
+        "full_date": "The calendar date",
+        "year": "Calendar year, like 2024",
+        "quarter": "Quarter of the year, 1 to 4",
+        "month": "Month number, 1 to 12",
+        "month_name": "January, February, ...",
+        "day": "Day of the month",
+        "day_of_week": "Number of the weekday, as stored in the date dimension",
+        "day_name": "Monday, Tuesday, ...",
+        "is_weekend": "True for Saturday and Sunday"
+      }
+    },
+    "stg_event_types": {
+      "path": "models/staging/stg_event_types.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_staging",
+      "relation": "dev_analytics_staging.stg_event_types",
+      "description": "The kinds of GitHub event (push, pull request, issue, ...).",
+      "depends_on_models": [],
+      "depends_on_sources": [
+        "public.dim_event_type"
+      ],
+      "columns": {
+        "event_type_sk": "Warehouse key for the event type",
+        "event_type_name": "Name of the event type"
+      }
+    },
+    "stg_events": {
+      "path": "models/staging/stg_events.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_staging",
+      "relation": "dev_analytics_staging.stg_events",
+      "description": "The events fact table as it is, one row per GitHub event. Every other model starts from here.",
+      "depends_on_models": [],
+      "depends_on_sources": [
+        "public.fact_events"
+      ],
+      "columns": {
+        "event_sk": "Warehouse key of the event (grows with every event loaded)",
+        "event_id": "GitHub's own id for the event",
+        "event_type_sk": "What kind of event it was (key into the event types dimension; can be empty)",
+        "actor_sk": "Who did it (key into the actors dimension; can be empty)",
+        "repo_sk": "Which repository it happened in (key into the repos dimension; can be empty)",
+        "date_sk": "The day it happened, as a yyyymmdd number (key into the date dimension)",
+        "created_at": "Exact time of the event"
+      }
+    },
+    "stg_repos": {
+      "path": "models/staging/stg_repos.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_staging",
+      "relation": "dev_analytics_staging.stg_repos",
+      "description": "Repositories, with the owner and the short name split out of the full name.",
+      "depends_on_models": [],
+      "depends_on_sources": [
+        "public.dim_repo"
+      ],
+      "columns": {
+        "repo_sk": "Warehouse key for the repository",
+        "repo_id": "GitHub's own id for the repository",
+        "repo_name": "Full name, like owner/project",
+        "owner": "The organisation or user part of the name",
+        "short_name": "The project part of the name",
+        "repo_url": "Link to the repository"
+      }
+    },
+    "top_actors": {
+      "path": "models/marts/top_actors.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.top_actors",
+      "description": "The twenty most active actors, from actor_event_summary.",
+      "depends_on_models": [
+        "actor_event_summary"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "login": "GitHub username",
+        "display_name": "Name to show",
+        "total_events": "Number of events",
+        "repos_touched": "Number of different repositories",
+        "active_days": "Number of different days active"
+      }
+    },
+    "top_repos": {
+      "path": "models/marts/top_repos.sql",
+      "materialized": "view",
+      "schema": "dev_analytics_marts",
+      "relation": "dev_analytics_marts.top_repos",
+      "description": "The twenty busiest repositories, from repo_activity.",
+      "depends_on_models": [
+        "repo_activity"
+      ],
+      "depends_on_sources": [],
+      "columns": {
+        "repo_name": "Full repository name",
+        "owner": "Owning organisation or user",
+        "total_events": "Number of events",
+        "distinct_actors": "Number of different people active in it",
+        "active_days": "Number of different days with activity"
+      }
+    }
+  }
+}
